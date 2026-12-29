@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HAPPY NEW YEAR 2027</title>
+<style>
+html,body{margin:0;height:100%;background:#04060e}
+body{display:flex;align-items:center;justify-content:center}
+canvas{width:min(100vw,100vh);aspect-ratio:1}
+</style>
+<canvas id="c" width="840" height="840"></canvas>
+<script>
+const COLS=140,ROWS=105,CW=6,CH=8,PI=Math.PI;
+const grid=new Array(COLS*ROWS);
+const C=(r,g,b,a=255)=>[r,g,b,Math.max(0,Math.min(255,a))];
+const put=(c,r,ch,col)=>{c=Math.trunc(c);r=Math.trunc(r);if(c>=0&&c<COLS&&r>=0&&r<ROWS)grid[r*COLS+c]=[ch,col]};
+const dot=(x,y,ch,col)=>put(Math.floor(x/CW),Math.floor(y/CH),ch,col);
+const word=(c,r,s,col)=>[...s].forEach((ch,i)=>put(c+i,r,ch,col));
+function fill(x0,y0,x1,y1,ch,col,inside){
+  for(let r=Math.trunc(y0/CH);r<=Math.trunc(y1/CH);r++)
+    for(let c=Math.trunc(x0/CW);c<=Math.trunc(x1/CW);c++)
+      if(inside((c+.5)*CW,(r+.5)*CH))put(c,r,ch,col)}
+const ellipse=(cx,cy,rx,ry,ch,col)=>fill(cx-rx,cy-ry,cx+rx,cy+ry,ch,col,(x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1);
+function triangle(a,b,c,ch,col){
+  const side=(x,y,p,q)=>(q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0]);
+  fill(Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1]),Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1]),ch,col,(x,y)=>{
+    const d=[side(x,y,a,b),side(x,y,b,c),side(x,y,c,a)];return!(d.some(v=>v<0)&&d.some(v=>v>0))})}
+function line(x0,y0,x1,y1,ch,col){
+  const n=Math.trunc(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/4)+1;
+  for(let i=0;i<=n;i++){const k=i/n;dot(x0+(x1-x0)*k,y0+(y1-y0)*k,ch,col)}}
+
+const LETTERS={H:"10001100011000111111100011000110001",A:"01110100011000111111100011000110001",
+P:"11110100011000111110100001000010000",Y:"10001100010101000100001000010000100",
+N:"10001110011010110011100011000110001",E:"11111100001000011110100001000011111",
+W:"10001100011000110101101011010101010",R:"11110100011000111110101001001010001",
+2:"01110100010000100010001000100011111",0:"01110100011001110101110011000101110",
+7:"11111000010001000100010000100001000"};
+function bigText(s,row,shown,t){
+  const start=Math.trunc((COLS-s.length*12+2)/2);
+  for(let i=0;i<s.length&&i<shown;i++){
+    const bits=LETTERS[s[i]];if(!bits)continue;
+    const w=.5+.5*Math.sin(t*3-i*.6),col=C(255,180+70*w,80+100*w);
+    for(let y=0;y<7;y++)for(let x=0;x<5;x++)if(bits[y*5+x]==='1')
+      for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++)put(start+i*12+x*2+dx,row+y*2+dy,'#',col)}}
+
+function background(t){
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)put(c,r,(r+c)%2?'.':':',C(35,45,75,110));
+  for(let i=0;i<90;i++){const p=.5+.5*Math.sin(t*2+i);put((i*53)%COLS,(i*29)%75,'+',C(200,210,255,40+150*p))}
+  for(let w=0;w<2;w++){
+    const x=18+w*108,y=285,f=C(120,80,50);
+    line(x,y,x+96,y,'=',f);line(x,y+360,x+96,y+360,'=',f);line(x,y,x,y+360,'|',f);line(x+96,y,x+96,y+360,'|',f);
+    for(let i=0;i<70;i++)if((i*7+w)%3!==0)dot(x+10+(i%7)*12,y+220+Math.trunc(i/7)*13,'#',C(255,185,80,130+100*Math.sin(t+i*1.7)))}
+  ellipse(70,340,22,22,'@',C(235,225,170));
+  for(let r=98;r<ROWS;r++)for(let c=0;c<COLS;c++)put(c,r,'=',C(90,40,40,200-(r-98)*22))}
+
+function tree(t){
+  const cx=700;
+  for(let l=0;l<5;l++){const top=320+l*76,h=50+l*17;triangle([cx,top],[cx-h,top+130],[cx+h,top+130],'*',C(30,105-l*8,65))}
+  fill(cx-16,750,cx+16,790,'|',C(130,80,45),(x,y)=>y>=750);
+  const L=[[255,80,90],[255,210,80],[255,120,200],[80,210,255]];
+  for(let i=0;i<75;i++){
+    const y=350+(i*37)%385,h=12+(y-350)*.23,x=cx+Math.sin(i*12.9)*h,p=.5+.5*Math.sin(t*4+i*2.1),col=C(...L[i%4],80+175*p);
+    dot(x,y,'o',col);if(p>.8)dot(x+CW,y,'o',col)}
+  const s=16+Math.sin(t*3)*3;ellipse(cx,312,s,s,'*',C(255,220,90))}
+
+function cat(t){
+  const lid=C(125,95,140),fur=C(232,232,240),shade=C(165,170,190),pink=C(255,135,180),dark=C(18,15,30),red=C(235,45,65);
+  const cx=370,bob=Math.sin(t*2)*5,blink=t%3>2.82,happy=t%11>8;
+  for(let i=0;i<40;i++){const k=i/39;ellipse(cx+70+k*130+Math.sin(t*2-k*3)*18*k,765-k*k*135,19,19,'=',i>32?shade:fur)}
+  ellipse(cx,665,105,122,'=',fur);ellipse(cx,660,55,90,'#',C(250,250,255));
+  line(cx-30,690,cx-32,765,'|',shade);line(cx+30,690,cx+32,765,'|',shade);line(cx,700,cx,775,'|',shade);
+  ellipse(cx-45,778,38,18,'@',fur);ellipse(cx+45,778,38,18,'@',fur);
+  const tw=t%5<.3?9:0;
+  triangle([cx-122,455+bob],[cx-108-tw,315+bob],[cx-25,390+bob],'=',fur);
+  triangle([cx+122,455+bob],[cx+108,315+bob],[cx+25,390+bob],'=',fur);
+  triangle([cx-103,420+bob],[cx-100-tw,342+bob],[cx-52,388+bob],'#',pink);
+  triangle([cx+103,420+bob],[cx+100,342+bob],[cx+52,388+bob],'#',pink);
+  ellipse(cx,468+bob,130,100,'=',fur);
+  for(let i=-1;i<=1;i++)line(cx+i*28,374+bob,cx+i*20,408+bob,'"',shade);
+  for(const s of[-1,1]){
+    const ex=cx+s*54,ey=463+bob;
+    if(happy){for(let k=0;k<2;k++){line(ex-26,ey+8+k*8,ex,ey-14+k*8,'@',lid);line(ex,ey-14+k*8,ex+26,ey+8+k*8,'@',lid)}}
+    else if(blink){line(ex-28,ey,ex+28,ey,'@',lid);line(ex-20,ey+8,ex+20,ey+8,'@',lid)}
+    else{ellipse(ex,ey,27,33,'@',dark);ellipse(ex,ey+12,20,17,'@',C(70,215,110));ellipse(ex,ey+2,11,18,'@',dark);ellipse(ex-8,ey-14,9,10,'@',C(255,255,255))}}
+  ellipse(cx-92,505+bob,20,12,'%',pink);ellipse(cx+92,505+bob,20,12,'%',pink);
+  triangle([cx-14,496+bob],[cx+14,496+bob],[cx,514+bob],'@',pink);
+  line(cx,514+bob,cx,524+bob,'|',dark);line(cx,524+bob,cx-18,534+bob,'~',dark);line(cx,524+bob,cx+18,534+bob,'~',dark);
+  for(const s of[-1,1])for(let k=-1;k<=1;k++)line(cx+s*100,515+k*12+bob,cx+s*172,512+k*24+bob,'-',shade);
+  triangle([cx,578+bob],[cx-66,552+bob],[cx-62,606+bob],'#',red);
+  triangle([cx,578+bob],[cx+66,552+bob],[cx+62,606+bob],'#',red);
+  triangle([cx-4,580+bob],[cx-38,632+bob],[cx-12,630+bob],'#',red);
+  triangle([cx+4,580+bob],[cx+38,632+bob],[cx+12,630+bob],'#',red);
+  ellipse(cx,578+bob,15,15,'@',C(255,100,110));
+  if(t%4>2.6)word(84,45,"m e w !",pink)}
+
+function effects(t){
+  const heart=[" ## ## ","#######"," ##### ","  ###  ","   #   "];
+  for(let i=0;i<6;i++){
+    const k=(t*.18+i/6)%1,c=50+(i*7)%16+Math.trunc(Math.sin(t*2+i)*2),r=41-Math.trunc(k*7),col=C(255,105,165,255*Math.sin(k*PI));
+    for(let y=0;y<5;y++)for(let x=0;x<7;x++)if(heart[y][x]==='#')put(c+x,r+y,'@',col)}
+  if(t>3.5){const cs=[[255,120,190],[90,220,255],[255,210,90]];
+    for(let b=0;b<3;b++){const cy_=(t+b*.9)%2.7,cx=80+b*340,cy=250+(b%2)*45,col=C(...cs[b],255*(1-cy_/2.7));
+      for(let k=0;k<24;k++){const a=k*2*PI/24;dot(cx+Math.cos(a)*cy_*30,cy+Math.sin(a)*cy_*30+cy_*cy_*5,'*',col)}}}
+  for(let i=0;i<80;i++)dot((i*97)%840+Math.sin(t+i)*10,(i*67+t*(20+i%25))%840,'.',C(255,255,255,190))}
+
+const x=document.getElementById('c').getContext('2d'),cache=new Map();
+function glyph(ch,c){
+  const r=c[0]&248,g=c[1]&248,b=c[2]&248,key=ch+r+','+g+','+b;let s=cache.get(key);
+  if(!s){s=document.createElement('canvas');s.width=10;s.height=14;const q=s.getContext('2d');
+    q.font='bold 9px Consolas,Menlo,monospace';q.fillStyle=`rgb(${r},${g},${b})`;q.fillText(ch,1,10);
+    if(cache.size>4000)cache.clear();cache.set(key,s)}
+  return s}
+let start=performance.now(),last=0;
+document.getElementById('c').onclick=()=>start=performance.now();
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')start=performance.now()});
+function frame(now){
+  requestAnimationFrame(frame);
+  if(now-last<32)return;last=now;
+  const t=Math.max(0,(now-start)/1000);
+  background(t);tree(t);cat(t);effects(t);
+  const shown=Math.trunc(Math.max(0,t-.5)/.18);
+  bigText("HAPPY NEW",3,shown,t);bigText("YEAR 2027",19,shown-9,t);
+  x.globalAlpha=1;x.fillStyle='#04060e';x.fillRect(0,0,840,840);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const cell=grid[r*COLS+c];if(!cell)continue;
+    x.globalAlpha=cell[1][3]/255;x.drawImage(glyph(cell[0],cell[1]),c*CW-1,r*CH-3)}}
+requestAnimationFrame(frame);
+</script>
